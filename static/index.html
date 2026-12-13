@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🌿 Gestão Ambiental</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #f1f5f1; color: #1c2b1c; display: flex; min-height: 100vh; }
+  aside { width: 230px; background: #1B5E20; color: #fff; padding: 22px 0; flex-shrink: 0; }
+  aside h1 { font-size: 19px; padding: 0 20px 4px; }
+  aside p { font-size: 12px; opacity: .75; padding: 0 20px 20px; }
+  nav button { display: block; width: 100%; text-align: left; background: none; border: none; color: #dcedc8; padding: 12px 20px; font-size: 15px; cursor: pointer; }
+  nav button:hover { background: rgba(255,255,255,.12); }
+  nav button.ativo { background: rgba(255,255,255,.2); color: #fff; font-weight: 600; }
+  main { flex: 1; padding: 26px 30px; overflow-x: auto; }
+  h2 { font-size: 22px; margin-bottom: 18px; color: #1B5E20; }
+  .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-bottom: 26px; }
+  .cartao { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); border-left: 5px solid #43A047; }
+  .cartao.alerta { border-left-color: #FB8C00; } .cartao.perigo { border-left-color: #C62828; }
+  .cartao .valor { font-size: 28px; font-weight: 700; }
+  .cartao .rotulo { font-size: 13px; color: #5a6b5a; margin-top: 4px; }
+  .barra { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+  .btn { background: #2E7D32; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; cursor: pointer; }
+  .btn:hover { background: #1B5E20; } .btn.secundario { background: #e0e0e0; color: #333; }
+  input[type=search] { padding: 10px 14px; border: 1px solid #c8d6c8; border-radius: 8px; font-size: 14px; min-width: 240px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  th { background: #E8F5E9; text-align: left; padding: 11px 12px; font-size: 13px; color: #1B5E20; white-space: nowrap; }
+  td { padding: 10px 12px; font-size: 14px; border-top: 1px solid #eef3ee; vertical-align: top; }
+  tr:hover td { background: #f7fbf7; }
+  .selo { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .selo.ok { background: #E8F5E9; color: #1B5E20; } .selo.atencao { background: #FFF8E1; color: #F57F17; }
+  .selo.critico { background: #FFF3E0; color: #E65100; } .selo.vencido { background: #FCE4EC; color: #B71C1C; }
+  .selo.neutro { background: #ECEFF1; color: #455A64; }
+  .acoes button { background: none; border: none; cursor: pointer; font-size: 16px; padding: 2px 5px; }
+  .vazio { background: #fff; border-radius: 12px; padding: 36px; text-align: center; color: #5a6b5a; }
+  .modal-fundo { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); align-items: center; justify-content: center; z-index: 10; }
+  .modal { background: #fff; border-radius: 14px; padding: 26px; width: min(560px, 92vw); max-height: 90vh; overflow-y: auto; }
+  .modal h3 { margin-bottom: 16px; color: #1B5E20; }
+  .campo { margin-bottom: 13px; }
+  .campo label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #374737; }
+  .campo input, .campo select, .campo textarea { width: 100%; padding: 10px 12px; border: 1px solid #c8d6c8; border-radius: 8px; font-size: 14px; }
+  .modal-botoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  #aviso { position: fixed; bottom: 22px; right: 22px; background: #1B5E20; color: #fff; padding: 13px 20px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.25); display: none; z-index: 20; max-width: 80vw; }
+  #carregando { padding: 60px; text-align: center; color: #5a6b5a; font-size: 16px; }
+  @media (max-width: 720px) { aside { width: 64px; } aside h1, aside p { display: none; } nav button { text-align: center; font-size: 20px; padding: 14px 4px; } nav button span { display: none; } }
+</style>
+</head>
+<body>
+<aside>
+  <h1>🌿 Gestão Ambiental</h1>
+  <p>Licenciamento, condicionantes e financeiro — tudo local</p>
+  <nav id="menu"></nav>
+</aside>
+<main id="conteudo"><div id="carregando">Carregando…</div></main>
+<div class="modal-fundo" id="modalFundo">
+  <div class="modal">
+    <h3 id="modalTitulo"></h3>
+    <div id="modalCampos"></div>
+    <div class="modal-botoes">
+      <button class="btn secundario" onclick="fecharModal()">Cancelar</button>
+      <button class="btn" id="modalSalvar" onclick="salvar()">Salvar</button>
+    </div>
+  </div>
+</div>
+<div id="aviso"></div>
+<script>
+const SERVICOS = ['LP','LI','LO','LAU','PGRS','Outorga','PRAD','RCA','PCA','EIA/RIMA','Monitoramento','Outro'];
+const MODULOS = {
+  dashboard: { icone: '📊', titulo: 'Dashboard' },
+  clientes: { icone: '🏭', titulo: 'Clientes', singular: 'cliente', campos: [
+    { nome: 'id_cliente', rotulo: 'ID Cliente' },
+    { nome: 'razao_social', rotulo: 'Razão Social', obrigatorio: true },
+    { nome: 'cnpj', rotulo: 'CNPJ' }, { nome: 'municipio_uf', rotulo: 'Município/UF' },
+    { nome: 'porte_potencial', rotulo: 'Porte/Potencial Poluidor', opcoes: ['Micro','Pequeno','Médio','Grande','Potencial Poluidor Baixo','Potencial Poluidor Médio','Potencial Poluidor Alto'] },
+    { nome: 'contato_principal', rotulo: 'Contato Principal' },
+    { nome: 'email_cliente', rotulo: 'E-mail Cliente', tipo: 'email' },
+    { nome: 'status', rotulo: 'Status', opcoes: ['Ativo','Inativo'] } ] },
+  propostas: { icone: '💼', titulo: 'Propostas', singular: 'proposta', campos: [
+    { nome: 'id_proposta', rotulo: 'ID Proposta' },
+    { nome: 'cliente', rotulo: 'Cliente', cliente: true },
+    { nome: 'servico_solicitado', rotulo: 'Serviço Solicitado', opcoes: SERVICOS },
+    { nome: 'valor_proposto', rotulo: 'Valor Proposto (R$)', tipo: 'numero', moeda: true },
+    { nome: 'data_envio', rotulo: 'Data Envio', tipo: 'data' },
+    { nome: 'status', rotulo: 'Status', opcoes: ['Em Elaboração','Enviada','Negociação','Ganha','Perdida'] },
+    { nome: 'motivo_perda', rotulo: 'Motivo Perda' } ] },
+  projetos: { icone: '🗂️', titulo: 'Projetos', singular: 'projeto', campos: [
+    { nome: 'id_projeto', rotulo: 'ID Projeto' },
+    { nome: 'cliente', rotulo: 'Cliente', cliente: true },
+    { nome: 'tipo_servico', rotulo: 'Tipo de Serviço', opcoes: SERVICOS },
+    { nome: 'responsavel_tecnico', rotulo: 'Responsável Técnico' },
+    { nome: 'numero_art', rotulo: 'Nº ART' },
+    { nome: 'orgao_ambiental', rotulo: 'Órgão Ambiental' },
+    { nome: 'numero_processo', rotulo: 'Nº Processo' },
+    { nome: 'data_protocolo', rotulo: 'Data Protocolo', tipo: 'data' },
+    { nome: 'etapa_atual', rotulo: 'Etapa Atual', opcoes: ['Mobilização','Campo','Elaboração Estudo','Protocolado','Em Exigência','Concluído'] },
+    { nome: 'prazo_entrega', rotulo: 'Prazo Entrega', tipo: 'data' },
+    { nome: 'status_prazo', rotulo: 'Status Prazo', somenteLeitura: true } ] },
+  licencas: { icone: '📜', titulo: 'Licenças e Condicionantes', singular: 'licença/condicionante', campos: [
+    { nome: 'id_licenca', rotulo: 'ID Licença' },
+    { nome: 'cliente', rotulo: 'Cliente', cliente: true },
+    { nome: 'tipo_licenca', rotulo: 'Tipo Licença', opcoes: ['LP','LI','LO','LAU','Outorga'] },
+    { nome: 'numero_licenca', rotulo: 'Nº Licença' },
+    { nome: 'data_emissao', rotulo: 'Data Emissão', tipo: 'data' },
+    { nome: 'data_vencimento', rotulo: 'Data Vencimento', tipo: 'data' },
+    { nome: 'dias_para_vencer', rotulo: 'Dias para Vencer', somenteLeitura: true },
+    { nome: 'status_licenca', rotulo: 'Status Licença', somenteLeitura: true },
+    { nome: 'descricao_condicionante', rotulo: 'Descrição da Condicionante', textoLongo: true },
+    { nome: 'periodicidade', rotulo: 'Periodicidade', opcoes: ['Única','Mensal','Trimestral','Semestral','Anual'] },
+    { nome: 'proximo_prazo_condicionante', rotulo: 'Próximo Prazo Condicionante', tipo: 'data' },
+    { nome: 'dias_para_condicionante', rotulo: 'Dias p/ Condicionante', somenteLeitura: true },
+    { nome: 'status_condicionante', rotulo: 'Status Condicionante', opcoes: ['Cumprida','Pendente','Atrasada'] } ] },
+  financeiro: { icone: '💰', titulo: 'Financeiro', singular: 'lançamento', campos: [
+    { nome: 'id_lancamento', rotulo: 'ID Lançamento' },
+    { nome: 'data', rotulo: 'Data', tipo: 'data' },
+    { nome: 'tipo', rotulo: 'Tipo', opcoes: ['Receita','Despesa'] },
+    { nome: 'categoria', rotulo: 'Categoria', opcoes: ['Honorários','Taxa Ambiental','Laboratório','Viagem/Campo','Software','Outros'] },
+    { nome: 'cliente_projeto_vinculado', rotulo: 'Cliente/Projeto vinculado' },
+    { nome: 'valor', rotulo: 'Valor (R$)', tipo: 'numero', moeda: true },
+    { nome: 'status_pagamento', rotulo: 'Status Pagamento', opcoes: ['Pago','Pendente','Atrasado'] } ] },
+};
+let dados = {}, moduloAtual = 'dashboard', editando = null;
+const moeda = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const dataBR = v => { if (!v) return '—'; const p = String(v).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : v; };
+const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function selo(v) {
+  const t = String(v || ''); let classe = 'neutro';
+  if (['OK','Cumprida','Pago','Ganha','No Prazo','Ativo'].includes(t)) classe = 'ok';
+  else if (['ALERTA (< 60 dias)','Pendente','Atenção','Negociação'].includes(t)) classe = 'atencao';
+  else if (t === 'CRÍTICO (< 30 dias)') classe = 'critico';
+  else if (['VENCIDO','Atrasada','Atrasado','Perdida','Inativo'].includes(t)) classe = 'vencido';
+  return '<span class="selo ' + classe + '">' + esc(t) + '</span>';
+}
+function aviso(msg) { const el = document.getElementById('aviso'); el.textContent = msg; el.style.display = 'block'; setTimeout(() => el.style.display = 'none', 4000); }
+async function api(rota, corpo) {
+  const r = await fetch(rota, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) } : undefined);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro || r.status);
+  return j;
+}
+function montarMenu() {
+  document.getElementById('menu').innerHTML = Object.entries(MODULOS).map(([chave, m]) =>
+    '<button class="' + (chave === moduloAtual ? 'ativo' : '') + '" onclick="irPara(\'' + chave + '\')">' + m.icone + ' <span>' + m.titulo + '</span></button>').join('');
+}
+function irPara(chave) { moduloAtual = chave; montarMenu(); renderizar(); }
+function renderizar() { moduloAtual === 'dashboard' ? renderDashboard() : renderTabela(moduloAtual); }
+function renderDashboard() {
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const projetos = dados.projetos || [], licencas = dados.licencas || [],
+        financeiro = dados.financeiro || [], propostas = dados.propostas || [];
+  const mesAtual = d => { const x = new Date(d + 'T00:00:00'); return x.getMonth() === hoje.getMonth() && x.getFullYear() === hoje.getFullYear(); };
+  const soma = l => l.reduce((s, r) => s + (Number(r.valor) || 0), 0);
+  const cartoes = [
+    ['Projetos ativos', projetos.filter(p => p.etapa_atual !== 'Concluído').length, ''],
+    ['Projetos atrasados', projetos.filter(p => p.status_prazo === 'Atrasado').length, 'perigo'],
+    ['Licenças vencendo em 60 dias', licencas.filter(l => l.dias_para_vencer !== null && l.dias_para_vencer >= 0 && l.dias_para_vencer < 60).length, 'alerta'],
+    ['Licenças vencidas', licencas.filter(l => l.dias_para_vencer !== null && l.dias_para_vencer < 0).length, 'perigo'],
+    ['Condicionantes atrasadas', licencas.filter(l => l.status_condicionante === 'Atrasada').length, 'perigo'],
+    ['Condicionantes em 30 dias', licencas.filter(l => l.dias_para_condicionante !== null && l.dias_para_condicionante >= 0 && l.dias_para_condicionante < 30 && l.status_condicionante === 'Pendente').length, 'alerta'],
+    ['Faturamento do mês', moeda(soma(financeiro.filter(f => f.tipo === 'Receita' && f.status_pagamento === 'Pago' && f.data && mesAtual(f.data)))), ''],
+    ['A receber', moeda(soma(financeiro.filter(f => f.tipo === 'Receita' && f.status_pagamento !== 'Pago'))), 'alerta'],
+    ['Propostas em aberto', moeda(propostas.filter(p => !['Ganha','Perdida'].includes(p.status)).reduce((s,p) => s + (Number(p.valor_proposto) || 0), 0)), ''],
+  ];
+  const vencendo = licencas.filter(l => l.dias_para_vencer !== null && l.dias_para_vencer < 60)
+    .sort((a,b) => a.dias_para_vencer - b.dias_para_vencer).slice(0, 8);
+  document.getElementById('conteudo').innerHTML =
+    '<h2>📊 Dashboard</h2><div class="cartoes">' +
+    cartoes.map(c => '<div class="cartao ' + c[2] + '"><div class="valor">' + c[1] + '</div><div class="rotulo">' + c[0] + '</div></div>').join('') +
+    '</div><h2 style="font-size:18px">Licenças que pedem atenção</h2>' +
+    (vencendo.length
+      ? '<table><tr><th>Cliente</th><th>Licença</th><th>Nº</th><th>Vencimento</th><th>Status</th></tr>' +
+        vencendo.map(l => '<tr><td>' + esc(l.cliente) + '</td><td>' + esc(l.tipo_licenca) + '</td><td>' + esc(l.numero_licenca) + '</td><td>' + dataBR(l.data_vencimento) + '</td><td>' + selo(l.status_licenca) + '</td></tr>').join('') + '</table>'
+      : '<div class="vazio">Nenhuma licença vencendo nos próximos 60 dias. 🌿</div>');
+}
+function renderTabela(aba) {
+  const m = MODULOS[aba], registros = dados[aba] || [];
+  const linhas = registros.map(r =>
+    '<tr>' + m.campos.map(c => {
+      const v = r[c.nome];
+      if (c.moeda) return '<td>' + moeda(v) + '</td>';
+      if (c.tipo === 'data') return '<td>' + dataBR(v) + '</td>';
+      if (c.nome.includes('status')) return '<td>' + (v ? selo(v) : '—') + '</td>';
+      return '<td>' + esc(v == null || v === '' ? '—' : v) + '</td>';
+    }).join('') +
+    '<td class="acoes"><button title="Editar" onclick="abrirFormulario(\'' + aba + '\',' + r.id + ')">✏️</button>' +
+    (aba === 'clientes' ? '<button title="Relatório (imprimir/PDF)" onclick="relatorio(\'' + esc(r.razao_social).replace(/'/g, "\\'") + '\')">📄</button>' : '') +
+    '<button title="Excluir" onclick="excluir(\'' + aba + '\',' + r.id + ')">🗑️</button></td></tr>').join('');
+  document.getElementById('conteudo').innerHTML =
+    '<div class="barra"><h2 style="margin:0">' + m.icone + ' ' + m.titulo + '</h2>' +
+    '<div><input type="search" placeholder="Buscar…" oninput="filtrar(this.value)"> ' +
+    '<button class="btn" onclick="abrirFormulario(\'' + aba + '\',null)">+ Novo ' + m.singular + '</button></div></div>' +
+    (registros.length
+      ? '<table id="tabela"><tr>' + m.campos.map(c => '<th>' + c.rotulo + '</th>').join('') + '<th></th></tr>' + linhas + '</table>'
+      : '<div class="vazio">Nenhum registro ainda. Clique em “+ Novo ' + m.singular + '” para começar.</div>');
+}
+function filtrar(termo) {
+  termo = termo.toLowerCase();
+  document.querySelectorAll('#tabela tr').forEach((tr, i) => { if (i) tr.style.display = tr.textContent.toLowerCase().includes(termo) ? '' : 'none'; });
+}
+function abrirFormulario(aba, id) {
+  const m = MODULOS[aba];
+  const registro = id ? (dados[aba] || []).find(r => r.id === id) : {};
+  editando = { aba, id };
+  document.getElementById('modalTitulo').textContent = (id ? 'Editar ' : 'Novo ') + m.singular;
+  const clientes = (dados.clientes || []).map(c => c.razao_social).filter(Boolean);
+  document.getElementById('modalCampos').innerHTML = m.campos.filter(c => !c.somenteLeitura).map(c => {
+    const v = registro[c.nome] == null ? '' : registro[c.nome];
+    let entrada;
+    if (c.opcoes || c.cliente) {
+      const opcoes = c.cliente ? clientes : c.opcoes;
+      entrada = '<select id="campo-' + c.nome + '"><option value=""></option>' + opcoes.map(o => '<option ' + (o === v ? 'selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+    } else if (c.textoLongo) {
+      entrada = '<textarea id="campo-' + c.nome + '" rows="3">' + esc(v) + '</textarea>';
+    } else {
+      const tipo = c.tipo === 'data' ? 'date' : c.tipo === 'numero' ? 'number' : c.tipo === 'email' ? 'email' : 'text';
+      entrada = '<input id="campo-' + c.nome + '" type="' + tipo + '" value="' + esc(v) + '"' + (c.tipo === 'numero' ? ' step="0.01" min="0"' : '') + '>';
+    }
+    return '<div class="campo"><label>' + c.rotulo + '</label>' + entrada + '</div>';
+  }).join('');
+  document.getElementById('modalFundo').style.display = 'flex';
+}
+function fecharModal() { document.getElementById('modalFundo').style.display = 'none'; editando = null; }
+async function salvar() {
+  const m = MODULOS[editando.aba], registro = {};
+  if (editando.id) registro.id = editando.id;
+  for (const c of m.campos) {
+    if (c.somenteLeitura) continue;
+    let v = document.getElementById('campo-' + c.nome).value.trim();
+    if (c.obrigatorio && !v) return aviso('Preencha: ' + c.rotulo);
+    if (c.tipo === 'numero' && v !== '') v = Number(v);
+    registro[c.nome] = v;
+  }
+  const btn = document.getElementById('modalSalvar');
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    await api('/api/salvar', { tabela: editando.aba, registro });
+    fecharModal(); aviso('Registro salvo. ✅'); await carregar();
+  } catch (e) { aviso('Erro: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Salvar';
+}
+async function excluir(aba, id) {
+  if (!confirm('Excluir este registro?')) return;
+  try { await api('/api/excluir', { tabela: aba, id }); aviso('Registro excluído.'); await carregar(); }
+  catch (e) { aviso('Erro: ' + e.message); }
+}
+async function relatorio(nomeCliente) {
+  try {
+    const rel = await api('/api/relatorio?cliente=' + encodeURIComponent(nomeCliente));
+    const c = rel.cliente;
+    const tabela = (cab, linhas) => linhas.length
+      ? '<table>' + '<tr>' + cab.map(h => '<th>' + h + '</th>').join('') + '</tr>' +
+        linhas.map(l => '<tr>' + l.map(v => '<td>' + esc(v == null || v === '' ? '—' : v) + '</td>').join('') + '</tr>').join('') + '</table>'
+      : '<p>Nenhum registro.</p>';
+    const janela = window.open('', '_blank');
+    janela.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório — ' + esc(c.razao_social) + '</title>' +
+      '<style>body{font-family:Arial,sans-serif;margin:40px;color:#1c2b1c}h1{color:#1B5E20}h2{color:#1B5E20;margin-top:28px}' +
+      'table{width:100%;border-collapse:collapse;margin-top:10px}th{background:#1B5E20;color:#fff;text-align:left;padding:8px}' +
+      'td{border-bottom:1px solid #ddd;padding:8px}</style></head><body>' +
+      '<h1>Relatório Executivo de Acompanhamento Ambiental</h1><p>Emitido em ' + dataBR(rel.emitido_em) + '</p>' +
+      '<h2>Dados do empreendimento</h2><p>Cliente: ' + esc(c.razao_social) + '<br>CNPJ: ' + esc(c.cnpj || '—') +
+      '<br>Município/UF: ' + esc(c.municipio_uf || '—') + '<br>Porte/Potencial Poluidor: ' + esc(c.porte_potencial || '—') +
+      '<br>Contato: ' + esc(c.contato_principal || '—') + ' (' + esc(c.email_cliente || '—') + ')</p>' +
+      '<h2>Projetos e processos em andamento</h2>' +
+      tabela(['Serviço','Órgão','Nº Processo','Etapa Atual','Prazo','Status'],
+        rel.projetos.map(p => [p.tipo_servico, p.orgao_ambiental, p.numero_processo, p.etapa_atual, dataBR(p.prazo_entrega), p.status_prazo])) +
+      '<h2>Licenças e condicionantes</h2>' +
+      tabela(['Licença','Nº','Vencimento','Status','Condicionante','Próximo Prazo','Status Cond.'],
+        rel.licencas.map(l => [l.tipo_licenca, l.numero_licenca, dataBR(l.data_vencimento), l.status_licenca, l.descricao_condicionante, dataBR(l.proximo_prazo_condicionante), l.status_condicionante])) +
+      '<p style="margin-top:30px;color:#666">Documento gerado pelo sistema de gestão ambiental.</p>' +
+      '<script>window.print()<\/script></body></html>');
+    janela.document.close();
+  } catch (e) { aviso('Erro: ' + e.message); }
+}
+async function carregar() {
+  try { dados = await api('/api/dados'); montarMenu(); renderizar(); }
+  catch (e) { document.getElementById('conteudo').innerHTML = '<div class="vazio">Não consegui carregar os dados: ' + esc(e.message) + '</div>'; }
+}
+carregar();
+</script>
+</body>
+</html>
